@@ -270,4 +270,75 @@ describe("ServicePulseDashboard Full-Stack UI Integration", () => {
       expect(window.location.search).toContain("service=web-gateway");
     });
   });
+
+  it("supports ServiceBreakdown ranking tabs, breakdown click-to-filter, custom date inputs, search clear button, and audit collapse", async () => {
+    render(
+      <ServicePulseDashboard
+        initialParams={{
+          startDate: "",
+          endDate: "",
+          service: "all",
+          search: "",
+          metric: "requests",
+        }}
+      />,
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText("44,229,319")).toBeInTheDocument();
+    });
+
+    // Switch ServiceBreakdown ranking tabs (Cost & Errors)
+    const costRankBtn = screen.getByRole("button", { name: /^Cost$/i });
+    const errorsRankBtn = screen.getByRole("button", { name: /^Errors$/i });
+    fireEvent.click(costRankBtn);
+    expect(costRankBtn).toHaveAttribute("aria-pressed", "true");
+    fireEvent.click(errorsRankBtn);
+    expect(errorsRankBtn).toHaveAttribute("aria-pressed", "true");
+
+    // Click notifications row inside ServiceBreakdown to isolate it
+    const notificationsBtn = screen
+      .getAllByRole("button")
+      .find((b) => b.textContent?.includes("notifications") && b.hasAttribute("aria-pressed"));
+    expect(notificationsBtn).toBeDefined();
+    fireEvent.click(notificationsBtn!);
+
+    await waitFor(() => {
+      expect(screen.getByText("10,581,698")).toBeInTheDocument();
+    });
+    expect(window.location.search).toContain("service=notifications");
+
+    // Custom Start date and End date inputs
+    const startInput = screen.getByLabelText(/Start date/i);
+    const endInput = screen.getByLabelText(/End date/i);
+    fireEvent.change(startInput, { target: { value: "2026-10-01" } });
+    fireEvent.change(endInput, { target: { value: "2026-10-03" } });
+
+    await waitFor(() => {
+      expect(window.location.search).toContain("endDate=2026-10-03");
+    });
+
+    // Search input + Clear search query button
+    const searchInput = screen.getByLabelText(/Search service or region/i);
+    fireEvent.change(searchInput, { target: { value: "ap-south-1" } });
+    const clearSearchBtn = screen.getByRole("button", {
+      name: /Clear search query/i,
+    });
+    fireEvent.click(clearSearchBtn);
+    expect(searchInput).toHaveValue("");
+
+    // Clear all filters returns to full 30-day dataset
+    fireEvent.click(screen.getByRole("button", { name: /^Clear filters$/i }));
+    await waitFor(() => {
+      expect(screen.getByText("44,229,319")).toBeInTheDocument();
+    });
+
+    // Data quality audit log open and close
+    fireEvent.click(screen.getByRole("button", { name: /Inspect audit log/i }));
+    expect(screen.getByText(/Hide audit details/i)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: /Hide audit details/i }));
+    expect(
+      screen.queryByText(/Excluded & Quarantined Records/i),
+    ).not.toBeInTheDocument();
+  });
 });
