@@ -255,6 +255,9 @@ export function UsageOverviewChart({
 
   const activeOption =
     METRIC_OPTIONS.find((m) => m.id === metric) ?? METRIC_OPTIONS[0];
+  const hasAnyMetricPoint = chartData.some(
+    (pt) => pt[metric] !== null && pt[metric] !== undefined,
+  );
 
   const aggregateColor =
     metric === "errorRate"
@@ -336,7 +339,13 @@ export function UsageOverviewChart({
 
       <div className="px-3 pt-4 pb-3 sm:px-5">
         <div className="h-[320px] w-full">
-          <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+          {!hasAnyMetricPoint ? (
+            <div className="flex h-full items-center justify-center rounded-lg border border-dashed border-slate-800 bg-[#080D1A]/60 px-6 text-center text-xs text-slate-400">
+              No valid {activeOption.label} observations in the selected window —
+              excluded due to missing or invalid source telemetry.
+            </div>
+          ) : (
+            <ResponsiveContainer width="100%" height="100%" minWidth={0}>
             {effectiveViewMode === "aggregate" ? (
               <AreaChart
                 data={chartData}
@@ -441,7 +450,8 @@ export function UsageOverviewChart({
                 ))}
               </LineChart>
             )}
-          </ResponsiveContainer>
+            </ResponsiveContainer>
+          )}
         </div>
       </div>
     </Card>

@@ -102,7 +102,7 @@ export function ServicePulseDashboard({
 
   const abortRef = useRef<AbortController | null>(null);
   const requestSeqRef = useRef(0);
-  const forceRefreshNextRef = useRef(false);
+  const lastCompletedRefreshTickRef = useRef(0);
 
   // Debounce free-text search while keeping controlled input responsive
   useEffect(() => {
@@ -188,8 +188,7 @@ export function ServicePulseDashboard({
     const controller = new AbortController();
     abortRef.current = controller;
     const reqId = ++requestSeqRef.current;
-    const useForceRefresh = forceRefreshNextRef.current;
-    forceRefreshNextRef.current = false;
+    const useForceRefresh = refreshTick > lastCompletedRefreshTickRef.current;
 
     const query = buildApiQueryString({
       startDate,
@@ -226,6 +225,7 @@ export function ServicePulseDashboard({
             // Keep fallback HTTP status message
           }
           if (!controller.signal.aborted && reqId === requestSeqRef.current) {
+            lastCompletedRefreshTickRef.current = refreshTick;
             setApiError(message);
             setSettledQueryKey(currentRequestKey);
             setIsInitialLoading(false);
@@ -250,6 +250,7 @@ export function ServicePulseDashboard({
         setDatasetBounds(usageJson.meta.datasetBounds);
         setAvailableServices(usageJson.meta.availableServices);
         setApiError(null);
+        lastCompletedRefreshTickRef.current = refreshTick;
         setSettledQueryKey(currentRequestKey);
         setIsInitialLoading(false);
         setIsRefreshing(false);
@@ -258,6 +259,7 @@ export function ServicePulseDashboard({
           return;
         }
         if (reqId === requestSeqRef.current) {
+          lastCompletedRefreshTickRef.current = refreshTick;
           setApiError(
             err instanceof Error
               ? err.message
@@ -286,10 +288,10 @@ export function ServicePulseDashboard({
   ]);
 
   const handleRefresh = useCallback(() => {
-    forceRefreshNextRef.current = true;
+    if (dateValidationError) return;
     setIsRefreshing(true);
     setRefreshTick((t) => t + 1);
-  }, []);
+  }, [dateValidationError]);
 
   const handleClearFilters = useCallback(() => {
     setStartDate("");
@@ -412,7 +414,7 @@ export function ServicePulseDashboard({
           </div>
         ) : null}
 
-        {isInitialLoading ? (
+        {isInitialLoading && !dateValidationError ? (
           <LoadingState />
         ) : !usageData || !servicesData || !insightsData ? (
           <EmptyState
