@@ -24,7 +24,7 @@ function getFileMtimeOrThrow(customPath?: string): {
     if (!fs.existsSync(/*turbopackIgnore: true*/ customPath)) {
       throw new DatasetValidationError(
         "DATASET_NOT_FOUND",
-        `Dataset file not found at ${customPath}.`,
+        "Service usage dataset file is unavailable on the server.",
       );
     }
     const stat = fs.statSync(/*turbopackIgnore: true*/ customPath);
@@ -35,7 +35,7 @@ function getFileMtimeOrThrow(customPath?: string): {
   if (!fs.existsSync(defaultPath)) {
     throw new DatasetValidationError(
       "DATASET_NOT_FOUND",
-      `Dataset file not found at ${defaultPath}.`,
+      "Service usage dataset file is unavailable on the server.",
     );
   }
   const stat = fs.statSync(defaultPath);

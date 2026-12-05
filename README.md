@@ -80,8 +80,8 @@ safeAI_dashboard/
 │   │   └── setup.ts
 │   └── types/
 │       └── usage.ts                # Shared strict TypeScript contracts
-├── next.config.ts                  # Includes outputFileTracingIncludes for ./data/**/*
-├── vitest.config.ts
+├── next.config.ts                  # Security headers & outputFileTracingIncludes for ./data/**/*
+├── vitest.config.mts
 ├── tsconfig.json
 └── package.json
 ```

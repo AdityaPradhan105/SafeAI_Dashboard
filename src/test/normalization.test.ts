@@ -164,4 +164,15 @@ describe("Dataset Normalization & Validation", () => {
     expect(record.costUsd).toBe(12.46);
     expect(record.flags).toContain("service_case_normalized");
   });
+
+  it("does not expose server filesystem paths when a dataset file cannot be found", () => {
+    const secretPath = "/internal/secret/path/missing.json";
+    try {
+      loadNormalizedDataset({ filePath: secretPath, forceRefresh: true });
+      expect.unreachable("Expected DatasetValidationError");
+    } catch (err) {
+      expect(err).toBeInstanceOf(DatasetValidationError);
+      expect((err as Error).message).not.toContain(secretPath);
+    }
+  });
 });
